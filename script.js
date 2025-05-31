@@ -139,11 +139,16 @@ class AudioToMidiConverter {
         
         // Connect audio element to analyzer when it starts playing
         audioPlayer.addEventListener('play', () => {
-            if (!this.mediaElementSource) {
-                this.mediaElementSource = this.audioContext.createMediaElementSource(audioPlayer);
-                this.mediaElementSource.connect(this.analyzer);
-                this.mediaElementSource.connect(this.audioContext.destination);
-                this.startVisualization();
+            if (!this.mediaElementSource && this.analyzer && this.audioContext) {
+                try {
+                    this.mediaElementSource = this.audioContext.createMediaElementSource(audioPlayer);
+                    this.mediaElementSource.connect(this.analyzer);
+                    this.mediaElementSource.connect(this.audioContext.destination);
+                    this.startVisualization();
+                } catch (error) {
+                    console.error('Error connecting audio element:', error);
+                    this.showNotification('Audio analysis not available for this file format.', 'warning');
+                }
             }
         });
         
@@ -189,6 +194,7 @@ class AudioToMidiConverter {
 
         const draw = () => {
             if (!this.isRecording && !this.currentAudioBuffer && !this.mediaElementSource) return;
+            if (!this.analyzer) return;
 
             requestAnimationFrame(draw);
 
