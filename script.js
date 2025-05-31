@@ -9,6 +9,7 @@ class AudioToMidiConverter {
         this.currentAudioBuffer = null;
         this.midiData = [];
         this.synth = null;
+        this.mediaElementSource = null;
         
         this.initializeAudio();
         this.setupEventListeners();
@@ -91,8 +92,22 @@ class AudioToMidiConverter {
         this.showLoading('Loading audio file...');
 
         try {
+            // Check file type and size
+            const maxSize = 50 * 1024 * 1024; // 50MB limit
+            if (file.size > maxSize) {
+                throw new Error('File too large. Please use a file smaller than 50MB.');
+            }
+
             const arrayBuffer = await file.arrayBuffer();
-            this.currentAudioBuffer = await this.audioContext.decodeAudioData(arrayBuffer);
+            
+            try {
+                this.currentAudioBuffer = await this.audioContext.decodeAudioData(arrayBuffer);
+            } catch (decodeError) {
+                // Try alternative approach for unsupported formats
+                console.warn('Direct decode failed, trying alternative method:', decodeError);
+                await this.handleUnsupportedFormat(file);
+                return;
+            }
             
             // Setup audio player
             const audioPlayer = document.getElementById('audioPlayer');
@@ -105,12 +120,35 @@ class AudioToMidiConverter {
             this.startVisualization();
             
             this.hideLoading();
-            this.showNotification('Audio file loaded successfully!', 'success');
+            this.showNotification(`Audio file loaded successfully! Format: ${file.type || 'unknown'}`, 'success');
         } catch (error) {
             console.error('Error loading audio file:', error);
             this.hideLoading();
-            this.showNotification('Error loading audio file. Please try a different format.', 'error');
+            this.showNotification(`Error loading audio file: ${error.message}. Supported formats: MP3, WAV, OGG, M4A, AAC, FLAC, WebM.`, 'error');
         }
+    }
+
+    async handleUnsupportedFormat(file) {
+        // For unsupported formats, try using HTML audio element for playback
+        // and disable direct buffer analysis
+        const audioPlayer = document.getElementById('audioPlayer');
+        audioPlayer.src = URL.createObjectURL(file);
+        
+        // Show audio controls but with limited functionality
+        document.querySelector('.audio-controls').style.display = 'block';
+        
+        // Connect audio element to analyzer when it starts playing
+        audioPlayer.addEventListener('play', () => {
+            if (!this.mediaElementSource) {
+                this.mediaElementSource = this.audioContext.createMediaElementSource(audioPlayer);
+                this.mediaElementSource.connect(this.analyzer);
+                this.mediaElementSource.connect(this.audioContext.destination);
+                this.startVisualization();
+            }
+        });
+        
+        this.hideLoading();
+        this.showNotification(`File loaded with limited analysis support. Format: ${file.type || 'unknown'}`, 'warning');
     }
 
     async toggleMicrophone() {
@@ -150,7 +188,7 @@ class AudioToMidiConverter {
         const timeDataArray = new Uint8Array(bufferLength);
 
         const draw = () => {
-            if (!this.isRecording && !this.currentAudioBuffer) return;
+            if (!this.isRecording && !this.currentAudioBuffer && !this.mediaElementSource) return;
 
             requestAnimationFrame(draw);
 
@@ -272,7 +310,7 @@ class AudioToMidiConverter {
     }
 
     async handleConversion(method) {
-        if (!this.currentAudioBuffer && !this.isRecording) {
+        if (!this.currentAudioBuffer && !this.isRecording && !this.mediaElementSource) {
             this.showNotification('Please upload an audio file or use the microphone first.', 'warning');
             return;
         }
@@ -379,6 +417,10 @@ class AudioToMidiConverter {
     }
 
     midiNoteToName(midiNote) {
+        if (typeof midiNote !== 'number' || midiNote < 0 || midiNote > 127) {
+            return 'C4'; // Default fallback
+        }
+        
         const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
         const octave = Math.floor(midiNote / 12) - 1;
         const note = noteNames[midiNote % 12];
@@ -392,25 +434,38 @@ class AudioToMidiConverter {
     }
 
     async playMidi() {
-        if (this.midiData.length === 0) return;
+        if (!this.midiData || this.midiData.length === 0) {
+            this.showNotification('No MIDI data to play. Please convert audio first.', 'warning');
+            return;
+        }
 
         if (!this.synth) {
             this.showNotification('Audio system not initialized. Please refresh the page and try again.', 'error');
             return;
         }
 
-        const now = Tone.now();
-        this.midiData.forEach(noteData => {
-            const noteName = this.midiNoteToName(noteData.note);
-            this.synth.triggerAttackRelease(
-                noteName,
-                noteData.duration,
-                now + noteData.time,
-                noteData.velocity / 127
-            );
-        });
+        try {
+            const now = Tone.now();
+            this.midiData.forEach(noteData => {
+                if (noteData && typeof noteData.note === 'number') {
+                    const noteName = this.midiNoteToName(noteData.note);
+                    const velocity = (noteData.velocity || 80) / 127;
+                    const duration = noteData.duration || 0.5;
+                    
+                    this.synth.triggerAttackRelease(
+                        noteName,
+                        duration,
+                        now + (noteData.time || 0),
+                        velocity
+                    );
+                }
+            });
 
-        this.showNotification('Playing MIDI...', 'info');
+            this.showNotification('Playing MIDI...', 'info');
+        } catch (error) {
+            console.error('Error playing MIDI:', error);
+            this.showNotification('Error playing MIDI. Please try converting the audio again.', 'error');
+        }
     }
 
     downloadMidi() {
