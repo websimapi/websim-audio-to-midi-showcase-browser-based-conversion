@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio-to-MIDI Showcase | Browser-Based Conversion</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Hero Section -->
+        <header class="hero">
+            <div class="hero-bg"></div>
+            <div class="hero-content">
+                <h1 class="hero-title">Audio-to-MIDI</h1>
+                <p class="hero-subtitle">Exploring the possibilities and limitations of browser-based music conversion</p>
+                <div class="hero-stats">
+                    <div class="stat">
+                        <span class="stat-number">✅</span>
+                        <span class="stat-label">Monophonic</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-number">⚠️</span>
+                        <span class="stat-label">Polyphonic</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-number">🚀</span>
+                        <span class="stat-label">Real-time</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Upload Section -->
+            <section class="upload-section">
+                <div class="upload-card">
+                    <div class="upload-header">
+                        <h2>Try Audio-to-MIDI Conversion</h2>
+                        <p>Upload an audio file or use your microphone to test different conversion methods</p>
+                    </div>
+                    
+                    <div class="upload-options">
+                        <div class="upload-option">
+                            <input type="file" id="audioUpload" accept="audio/*" class="file-input">
+                            <label for="audioUpload" class="upload-btn">
+                                <span class="upload-icon">📁</span>
+                                Choose Audio File
+                            </label>
+                        </div>
+                        
+                        <div class="divider">or</div>
+                        
+                        <div class="upload-option">
+                            <button id="micBtn" class="mic-btn">
+                                <span class="mic-icon">🎤</span>
+                                Use Microphone
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="audio-controls" style="display: none;">
+                        <audio id="audioPlayer" controls></audio>
+                        <div class="conversion-options">
+                            <button class="convert-btn" data-method="pitch-detection">
+                                Basic Pitch Detection
+                            </button>
+                            <button class="convert-btn" data-method="onset-detection">
+                                Onset Detection
+                            </button>
+                            <button class="convert-btn" data-method="ml-demo" disabled>
+                                ML-Based (Demo)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Visualization Section -->
+            <section class="viz-section">
+                <div class="viz-card">
+                    <h3>Real-time Analysis</h3>
+                    <div class="viz-container">
+                        <canvas id="waveformCanvas"></canvas>
+                        <canvas id="spectrumCanvas"></canvas>
+                    </div>
+                    <div class="analysis-data">
+                        <div class="data-item">
+                            <label>Detected Pitch:</label>
+                            <span id="pitchDisplay">--</span>
+                        </div>
+                        <div class="data-item">
+                            <label>Note:</label>
+                            <span id="noteDisplay">--</span>
+                        </div>
+                        <div class="data-item">
+                            <label>Confidence:</label>
+                            <span id="confidenceDisplay">--</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Results Section -->
+            <section class="results-section">
+                <div class="results-card">
+                    <h3>Conversion Results</h3>
+                    <div class="results-content">
+                        <div class="midi-preview">
+                            <div class="piano-roll" id="pianoRoll"></div>
+                        </div>
+                        <div class="results-actions">
+                            <button id="playMidiBtn" class="action-btn" disabled>
+                                <span>▶️</span> Play MIDI
+                            </button>
+                            <button id="downloadMidiBtn" class="action-btn" disabled>
+                                <span>💾</span> Download MIDI
+                            </button>
+                            <button id="exportJsonBtn" class="action-btn" disabled>
+                                <span>📄</span> Export JSON
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Demo Examples -->
+            <section class="examples-section">
+                <h2>Try These Examples</h2>
+                <div class="examples-grid">
+                    <div class="example-card" data-example="monophonic">
+                        <div class="example-icon">🎹</div>
+                        <h4>Monophonic Piano</h4>
+                        <p>Single note melody - Best conversion quality</p>
+                        <button class="example-btn">Try Example</button>
+                    </div>
+                    <div class="example-card" data-example="whistle">
+                        <div class="example-icon">🎵</div>
+                        <h4>Whistle/Humming</h4>
+                        <p>Human voice - Good for pitch detection</p>
+                        <button class="example-btn">Try Example</button>
+                    </div>
+                    <div class="example-card" data-example="polyphonic">
+                        <div class="example-icon">🎼</div>
+                        <h4>Polyphonic Music</h4>
+                        <p>Full song - Shows limitations</p>
+                        <button class="example-btn">Try Example</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Information Section -->
+            <section class="info-section">
+                <div class="info-grid">
+                    <div class="info-card success">
+                        <h3>✅ What Works Well</h3>
+                        <ul>
+                            <li>Monophonic audio (single notes)</li>
+                            <li>Clear, isolated instruments</li>
+                            <li>Voice/whistle/humming</li>
+                            <li>Simple melodies</li>
+                            <li>Real-time pitch tracking</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="info-card warning">
+                        <h3>⚠️ Limitations</h3>
+                        <ul>
+                            <li>Polyphonic music (chords/multiple instruments)</li>
+                            <li>Background noise interference</li>
+                            <li>Complex rhythmic patterns</li>
+                            <li>Very low or high frequencies</li>
+                            <li>Real-time processing of complex audio</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="info-card tech">
+                        <h3>🔧 Technologies Used</h3>
+                        <ul>
+                            <li>Web Audio API</li>
+                            <li>Tone.js for audio processing</li>
+                            <li>FFT analysis for pitch detection</li>
+                            <li>Canvas for visualizations</li>
+                            <li>WebRTC for microphone input</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Hybrid Approach Section -->
+            <section class="hybrid-section">
+                <div class="hybrid-card">
+                    <h2>🔄 Recommended: Hybrid Approach</h2>
+                    <p>For production-quality audio-to-MIDI conversion, especially for polyphonic music, a hybrid approach works best:</p>
+                    
+                    <div class="hybrid-flow">
+                        <div class="flow-step">
+                            <div class="step-number">1</div>
+                            <div class="step-content">
+                                <h4>Browser Frontend</h4>
+                                <p>Upload audio, preview, basic analysis</p>
+                            </div>
+                        </div>
+                        <div class="flow-arrow">→</div>
+                        <div class="flow-step">
+                            <div class="step-number">2</div>
+                            <div class="step-content">
+                                <h4>Server Processing</h4>
+                                <p>ML models (BasicPitch, Onsets & Frames)</p>
+                            </div>
+                        </div>
+                        <div class="flow-arrow">→</div>
+                        <div class="flow-step">
+                            <div class="step-number">3</div>
+                            <div class="step-content">
+                                <h4>MIDI Output</h4>
+                                <p>Download or stream back to browser</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="hybrid-benefits">
+                        <div class="benefit">
+                            <span class="benefit-icon">⚡</span>
+                            <span>Faster processing</span>
+                        </div>
+                        <div class="benefit">
+                            <span class="benefit-icon">🎯</span>
+                            <span>Better accuracy</span>
+                        </div>
+                        <div class="benefit">
+                            <span class="benefit-icon">🔄</span>
+                            <span>Scalable solution</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="footer-content">
+                <p>Audio-to-MIDI Showcase | Demonstrating browser-based music conversion capabilities</p>
+                <div class="footer-links">
+                    <a href="#" class="footer-link">GitHub</a>
+                    <a href="#" class="footer-link">Documentation</a>
+                    <a href="#" class="footer-link">API Reference</a>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <p class="loading-text">Processing audio...</p>
+        </div>
+    </div>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "tone": "https://cdn.skypack.dev/tone@15.0.4"
+        }
+    }
+    </script>
+    <script src="script.js" type="module"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
+
