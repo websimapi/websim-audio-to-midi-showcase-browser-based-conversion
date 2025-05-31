@@ -394,6 +394,11 @@ class AudioToMidiConverter {
     async playMidi() {
         if (this.midiData.length === 0) return;
 
+        if (!this.synth) {
+            this.showNotification('Audio system not initialized. Please refresh the page and try again.', 'error');
+            return;
+        }
+
         const now = Tone.now();
         this.midiData.forEach(noteData => {
             const noteName = this.midiNoteToName(noteData.note);
@@ -646,4 +651,3 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // Export for potential external use
 window.AudioToMidiConverter = AudioToMidiConverter;
-
